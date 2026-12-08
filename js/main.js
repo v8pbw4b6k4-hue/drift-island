@@ -823,7 +823,7 @@ async function init() {
     const mod = await import(`./${SCENE}.js`);
     director = await mod.setup({ THREE, scene, camera, models, kenneyMat, MAT, fire, fireLight, plots, houseInfo, setHouse, labelsList, life,
       env: (A, B, s, wA = 'sun', wB = 'sun') => applyEnv(1, mixEnv(target(A, wA), target(B, wB), s)), setFire: v => { fireOn = v; }, loader, ISLAND_R });
-    for (const sel of ['.hud', '.tools', '.bottom', '#drawer', '#sound']) document.querySelector(sel).style.display = 'none';
+    for (const sel of ['.hud', '.tools', '.bottom', '#drawer', '#sound', '#cornerLogo']) document.querySelector(sel).style.display = 'none';
   }
   if (RENDER) { window.__drift.ready = true; return; }
   requestAnimationFrame(frame);
