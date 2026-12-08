@@ -10,7 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<!-- Schriften blockieren das erste Bild nicht (sonst bleibt das Intro sekundenlang leer) -->
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root { --ink:#1d3340; --paper:rgba(255,250,242,.92); --accent:#e8743b; --gold:#c9932b; --sea:#0d1b2a; }
   html,body { margin:0; height:100%; overflow:hidden; background:var(--sea); font-family:Inter,system-ui,sans-serif; color:var(--ink); }
