@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>DRIFT Island</title>
+<meta name="claude:search" content="A 3D island town on the water that grows with an Instagram community. Visitors fly over a low poly island, find their own house by name, see a leaderboard, who is fishing, chopping wood or out at sea on a voyage, and read the daily logbook. Cozy city builder, survival island, island simulator.">
+<meta name="description" content="A stranded keeper builds a town on the water. Every follower gets a home.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1d3340; --paper:rgba(255,250,242,.92); --accent:#e8743b; --gold:#c9932b; --sea:#0d1b2a; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--sea); font-family:Inter,system-ui,sans-serif; color:var(--ink); }
+  #app { position:fixed; inset:0; }
+  button { font-family:inherit; }
+  .panel { pointer-events:auto; background:var(--paper); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-radius:18px; box-shadow:0 8px 30px rgba(10,25,40,.22); }
+
+  /* Ladebild + Intro */
+  #intro { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; color:#fff;
+    background:radial-gradient(ellipse at 50% 40%, rgba(13,27,42,.15), rgba(13,27,42,.82) 75%); transition:opacity 1.2s ease; padding:24px; box-sizing:border-box; }
+  body.intro .hud, body.intro .tools, body.intro .bottom, body.intro .label { opacity:0; pointer-events:none; }
+  .hud, .tools, .bottom { transition:opacity .8s ease .6s; }
+  #intro.gone { opacity:0; pointer-events:none; }
+  #intro .logo { font:800 clamp(64px,16vw,150px)/.9 Fraunces,serif; letter-spacing:.12em; margin:0; text-shadow:0 6px 40px rgba(255,140,60,.45); opacity:0; transform:translateY(16px); animation:rise 1.4s .2s ease forwards; }
+  #intro .fire { width:14px; height:14px; border-radius:50%; background:#ffb052; box-shadow:0 0 30px 12px rgba(255,120,40,.7); animation:flick 1.4s infinite alternate; }
+  #intro .tag { font:600 clamp(16px,4vw,22px) Fraunces,serif; max-width:560px; opacity:0; animation:rise 1.2s .9s ease forwards; }
+  #intro .live { font-size:14px; opacity:0; animation:rise 1s 1.4s ease forwards; letter-spacing:.04em; }
+  #intro .live b { color:#ffcf8a; }
+  #intro button { margin-top:8px; border:0; border-radius:40px; padding:15px 30px; font:700 17px Inter; background:var(--accent); color:#fff; cursor:pointer; box-shadow:0 8px 30px rgba(232,116,59,.5);
+    opacity:0; animation:rise 1s 1.8s ease forwards; }
+  #intro button:disabled { background:#55606b; box-shadow:none; cursor:wait; }
+  #intro .small { font-size:12px; opacity:0; animation:rise 1s 2.1s ease forwards; }
+  #intro .small a { color:#ffcf8a; }
+  @keyframes rise { to { opacity:1; transform:none; } }
+  @keyframes flick { from { transform:scale(.85); opacity:.8; } to { transform:scale(1.15); opacity:1; } }
+
+  /* HUD */
+  .hud { position:fixed; top:12px; left:12px; right:12px; display:flex; justify-content:center; pointer-events:none; z-index:5; }
+  .hud .panel { display:flex; align-items:center; gap:4px; padding:6px 8px; flex-wrap:wrap; justify-content:center; }
+  .hud h1 { margin:0 8px 0 6px; font:800 20px Fraunces,serif; letter-spacing:.08em; }
+  .res { display:flex; align-items:center; gap:5px; padding:5px 10px; border-radius:12px; background:rgba(29,51,64,.07); font:700 14px Inter; }
+  .res small { font-weight:600; opacity:.6; font-size:11px; }
+
+  /* Werkzeuge */
+  .tools { position:fixed; right:12px; top:76px; display:flex; flex-direction:column; gap:7px; align-items:flex-end; z-index:5; }
+  .tools button { border:0; border-radius:12px; padding:9px 12px; font:600 13px Inter; cursor:pointer; background:var(--paper); color:var(--ink); box-shadow:0 4px 16px rgba(10,25,40,.18); }
+  .tools button.on { background:var(--ink); color:#fff; }
+  .tools .sep { height:4px; }
+
+  /* Seitenleiste */
+  #drawer { position:fixed; left:12px; top:76px; bottom:84px; width:340px; display:none; flex-direction:column; overflow:hidden; z-index:6; }
+  #drawer.open { display:flex; }
+  #drawer header { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 6px; }
+  #drawer h2 { margin:0; font:700 20px Fraunces,serif; }
+  #drawer .x { border:0; background:none; font-size:24px; cursor:pointer; color:var(--ink); opacity:.5; }
+  #drawer .body { overflow:auto; padding:4px 12px 14px; }
+  .filters { display:flex; flex-wrap:wrap; gap:6px; padding:0 4px 10px; }
+  .filters button { border:1.5px solid #e2d6c4; background:#fff; border-radius:20px; padding:5px 10px; font:600 12px Inter; cursor:pointer; color:var(--ink); }
+  .filters button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .search { width:100%; box-sizing:border-box; border:2px solid #eadfce; border-radius:12px; padding:9px 12px; font:15px Inter; margin:0 0 10px; outline:none; }
+  .search:focus { border-color:var(--accent); }
+  .row { display:grid; grid-template-columns:34px 1fr auto; gap:8px; align-items:center; padding:8px 6px; border-radius:12px; cursor:pointer; }
+  .row:hover { background:rgba(232,116,59,.1); }
+  .row .rk { font:800 15px Fraunces,serif; text-align:center; }
+  .row .nm { font-weight:700; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row .sub { font-size:12px; opacity:.65; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .sc { font:800 16px Inter; color:var(--accent); text-align:right; }
+  .row .sc small { display:block; font:600 10px Inter; color:var(--ink); opacity:.5; }
+  .medal1 .rk { color:#d4a017; } .medal2 .rk { color:#9aa3ab; } .medal3 .rk { color:#b0703a; }
+  .log { padding:8px 6px; border-bottom:1px solid #efe3d2; font-size:14px; }
+  .log b { color:var(--accent); font-size:12px; display:block; }
+  .box { background:#fff; border-radius:14px; padding:12px 14px; margin-bottom:10px; font-size:14px; }
+  .box h3 { margin:0 0 6px; font:700 16px Fraunces,serif; }
+  .bar { height:8px; background:#efe3d2; border-radius:8px; margin-top:8px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--accent); border-radius:8px; }
+  .muted { opacity:.6; font-size:13px; }
+  .crew { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .crew span { background:rgba(29,51,64,.08); border-radius:20px; padding:4px 9px; font-size:12px; font-weight:600; cursor:pointer; }
+
+  /* Suche + Karte unten */
+  .bottom { position:fixed; left:12px; right:12px; bottom:12px; display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none; z-index:5; }
+  form { display:flex; gap:8px; padding:8px; width:min(520px,100%); box-sizing:border-box; }
+  input { flex:1; min-width:0; border:2px solid #eadfce; background:#fff; border-radius:12px; padding:11px 13px; font:16px Inter; color:var(--ink); outline:none; }
+  input:focus { border-color:var(--accent); }
+  form button { border:0; border-radius:12px; padding:11px 17px; font:600 15px Inter; cursor:pointer; background:var(--accent); color:#fff; }
+  #card { position:relative; width:min(520px,100%); box-sizing:border-box; padding:15px 18px; display:none; }
+  #card h2 { margin:0 0 2px; font:700 21px Fraunces,serif; padding-right:24px; }
+  #card p { margin:3px 0; font-size:14px; }
+  #card .sub { opacity:.7; }
+  #card .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:10px; text-align:center; }
+  #card .stats div { background:rgba(29,51,64,.06); border-radius:10px; padding:6px 2px; font:800 17px Inter; }
+  #card .stats small { display:block; font:600 10px Inter; opacity:.6; }
+  #card .tip { font-size:12px; opacity:.65; margin-top:8px; }
+  #card .x { position:absolute; right:10px; top:8px; border:0; background:none; font-size:22px; cursor:pointer; color:var(--ink); opacity:.5; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .chip { font-size:12px; font-weight:600; padding:5px 9px; border-radius:20px; }
+  .chip.on { background:var(--accent); color:#fff; }
+  .chip.locked { background:#ece5da; color:#8b8173; }
+
+  .label { font:600 12px Inter,sans-serif; color:#fff; background:rgba(16,32,44,.72); padding:3px 9px; border-radius:10px; white-space:nowrap; pointer-events:none; }
+  .label.hit { background:var(--accent); font-size:15px; padding:5px 12px; }
+  .label.founder { background:var(--gold); }
+  .label.wish { background:rgba(255,250,242,.92); color:var(--ink); font-size:12px; border:1.5px solid var(--accent); }
+  .label.sea { background:#2f6f8f; }
+  .label.next { background:#E8743B; font-size:14px; padding:7px 13px; text-align:center; white-space:normal; width:max-content; max-width:190px; line-height:1.25; border-radius:12px; pointer-events:auto; cursor:pointer; box-shadow:0 4px 18px rgba(232,116,59,.5); }
+  .label.next small { display:block; font-size:11px; font-weight:500; opacity:.92; margin-top:2px; }
+  .label.zone { background:#2f5d3a; font-size:13px; letter-spacing:.02em; }
+  .label.pop { animation:pop .5s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes pop { from { transform:scale(0); } to { transform:scale(1); } }
+
+  @media (min-width:701px){ #drawer.open ~ .bottom { padding-left:360px; box-sizing:border-box; } }
+  @media (max-width:700px){
+    .hud h1 { display:none; }
+    .res { padding:4px 7px; font-size:13px; } .res small { display:none; }
+    .tools { top:auto; bottom:84px; right:10px; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; max-width:calc(100% - 20px); }
+    .tools button { padding:8px 10px; font-size:12px; }
+    .tools #names, .tools .sep { display:none; }
+    .tools #tod, .tools #wx { padding:8px 9px; font-size:15px; line-height:1; }
+    #drawer { left:8px; right:8px; width:auto; top:auto; bottom:8px; height:62vh; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="intro">
+<div id="app"></div>
+
+<div id="intro">
+  <div class="fire"></div>
+  <h1 class="logo">DRIFT</h1>
+  <div class="tag">A stranded keeper lights a fire every night.<br>Everyone who follows the light gets a home on the water.</div>
+  <div class="live" id="introLive">The tide is rolling in…</div>
+  <button id="enter" disabled>Loading the island…</button>
+  <div class="small">Follow <a href="https://www.instagram.com/drift.island_/" target="_blank" rel="noopener">@drift.island_</a> and comment your wish. Most likes gets built.</div>
+</div>
+
+<div class="hud"><div class="panel" id="hud"><h1>DRIFT</h1></div></div>
+
+<div class="tools" id="tools">
+  <button data-tab="board">🏆 Leaderboard</button>
+  <button data-tab="people">👥 People</button>
+  <button data-tab="voyage">⛵ Voyage</button>
+  <button data-tab="log">📜 Logbook</button>
+  <div class="sep"></div>
+  <button id="tod" class="extra" type="button"></button>
+  <button id="wx" class="extra" type="button"></button>
+  <button id="names" class="extra" type="button"></button>
+  <button id="home" type="button">🌍 Whole world</button>
+</div>
+
+<div class="panel" id="drawer"><header><h2 id="dTitle"></h2><button class="x" id="dClose" aria-label="Close">×</button></header><div class="body" id="dBody"></div></div>
+
+<div class="bottom">
+  <div class="panel" id="card"></div>
+  <form class="panel" id="search">
+    <input id="q" placeholder="Find your home: @yourname" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button>Find</button>
+  </form>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
