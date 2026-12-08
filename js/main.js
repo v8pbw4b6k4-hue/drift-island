@@ -756,6 +756,8 @@ function addNextHome() {
 // Start
 // =====================================================================
 async function init() {
+  // erst das Intro zeichnen lassen (CSS-Animationen laufen dann auf der GPU weiter), dann die schwere Arbeit
+  if (!SCENE) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   await Promise.all(MODEL_NAMES.map(loadModel));
   proceduralModels();
   buildWorld();
