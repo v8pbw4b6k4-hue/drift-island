@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
 <!-- Schriften blockieren das erste Bild nicht (sonst bleibt das Intro sekundenlang leer) -->
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root { --ink:#1d3340; --paper:rgba(255,250,242,.92); --accent:#e8743b; --gold:#c9932b; --sea:#0d1b2a; }
   html,body { margin:0; height:100%; overflow:hidden; background:var(--sea); font-family:Inter,system-ui,sans-serif; color:var(--ink); }
@@ -25,8 +25,19 @@
   body.intro .hud, body.intro .tools, body.intro .bottom, body.intro .label { opacity:0; pointer-events:none; }
   .hud, .tools, .bottom { transition:opacity .8s ease .6s; }
   #intro.gone { opacity:0; pointer-events:none; }
-  #intro .logo { font:800 clamp(64px,16vw,150px)/.9 Fraunces,serif; letter-spacing:.12em; margin:0; text-shadow:0 6px 40px rgba(255,140,60,.45); opacity:0; transform:translateY(16px); animation:rise 1.4s .2s ease forwards; }
-  #intro .fire { width:14px; height:14px; border-radius:50%; background:#ffb052; box-shadow:0 0 30px 12px rgba(255,120,40,.7); animation:flick 1.4s infinite alternate; }
+  #intro .logo { margin:0 0 4px; width:min(62vw,360px); opacity:0; transform:translateY(16px); animation:rise 1.4s .2s ease forwards; }
+  .lwrap { position:relative; display:block; width:100%; aspect-ratio:1000/440; }
+  .lwrap .lbase { position:absolute; inset:0; width:100%; height:100%; filter:drop-shadow(0 10px 24px rgba(0,0,0,.45)); }
+  .lwrap .lfire { position:absolute; left:42.75%; top:-2%; width:13.36%; height:36.44%; transform-origin:50% 90%; animation:fl1 .9s infinite alternate ease-in-out; }
+  .lwrap .lfire img { position:absolute; inset:0; width:100%; height:100%; filter:url(#flameFx); }
+  .lwrap .lfire img.f2 { mix-blend-mode:screen; opacity:.55; transform:scaleX(-1) scale(.92); transform-origin:50% 90%; animation:fl2 1.3s infinite alternate ease-in-out; filter:url(#flameFx2) brightness(1.2); }
+  .lwrap .glow { position:absolute; left:49.4%; top:17%; width:34%; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; mix-blend-mode:screen;
+    background:radial-gradient(circle, rgba(255,190,90,.55), rgba(255,120,40,.22) 40%, transparent 70%); animation:glow 2.2s infinite alternate ease-in-out; }
+  .lwrap canvas { position:absolute; left:35%; top:-40%; width:30%; height:70%; pointer-events:none; }
+  @keyframes fl1 { 0%{transform:scale(1,1) skewX(0)} 50%{transform:scale(.99,1.02) skewX(-.6deg)} 100%{transform:scale(1.01,.985) skewX(.6deg)} }
+  @keyframes fl2 { 0%{transform:scaleX(-1) scale(.92,.96)} 100%{transform:scaleX(-1) scale(.94,1.01) translateY(-1%)} }
+  @keyframes glow { from{opacity:.65; transform:translate(-50%,-50%) scale(.92)} to{opacity:1; transform:translate(-50%,-50%) scale(1.08)} }
+  #sound { position:fixed; left:12px; bottom:12px; z-index:21; border:0; border-radius:50%; width:42px; height:42px; font-size:18px; cursor:pointer; background:var(--paper); box-shadow:0 4px 16px rgba(10,25,40,.25); }
   #intro .tag { font:600 clamp(16px,4vw,22px) Fraunces,serif; max-width:560px; opacity:0; animation:rise 1.2s .9s ease forwards; }
   #intro .live { font-size:14px; opacity:0; animation:rise 1s 1.4s ease forwards; letter-spacing:.04em; }
   #intro .live b { color:#ffcf8a; }
@@ -41,7 +52,8 @@
   /* HUD */
   .hud { position:fixed; top:12px; left:12px; right:12px; display:flex; justify-content:center; pointer-events:none; z-index:5; }
   .hud .panel { display:flex; align-items:center; gap:4px; padding:6px 8px; flex-wrap:wrap; justify-content:center; }
-  .hud h1 { margin:0 8px 0 6px; font:800 20px Fraunces,serif; letter-spacing:.08em; }
+  .hud h1 { margin:0 8px 0 6px; line-height:0; }
+  .hud h1 img { height:30px; width:auto; }
   .res { display:flex; align-items:center; gap:5px; padding:5px 10px; border-radius:12px; background:rgba(29,51,64,.07); font:700 14px Inter; }
   .res small { font-weight:600; opacity:.6; font-size:11px; }
 
@@ -122,6 +134,44 @@
     .tools #tod, .tools #wx { padding:8px 9px; font-size:15px; line-height:1; }
     #drawer { left:8px; right:8px; width:auto; top:auto; bottom:8px; height:62vh; }
   }
+
+  /* ===== Abenteuer-Look: Holz, Pergament, Glut ===== */
+  :root { --cream:#f6e7c8; --parch:#f1e2c2; --parch-edge:#b98a52; --ember:#ff9a3c; }
+  #intro .tag { font:italic 500 clamp(17px,4.2vw,23px)/1.35 Fraunces,serif; letter-spacing:.01em; color:var(--cream); text-shadow:0 2px 14px rgba(0,0,0,.65),0 0 2px rgba(0,0,0,.4); max-width:520px; }
+  #intro .live { font:600 12px Inter; letter-spacing:.22em; text-transform:uppercase; color:rgba(246,231,200,.85); text-shadow:0 1px 8px rgba(0,0,0,.6); }
+  #intro .live b { color:#ffc070; font-size:14px; }
+  #intro .small { color:rgba(246,231,200,.8); text-shadow:0 1px 6px rgba(0,0,0,.6); letter-spacing:.02em; }
+  #intro button#enter { position:relative; width:250px; aspect-ratio:1754/547; padding:0 0 3px; border-radius:0; box-shadow:none;
+    background:url(assets/ui_plank.webp) center/100% 100% no-repeat; color:#3a2312; font:800 21px Fraunces,serif; letter-spacing:.03em;
+    text-shadow:0 1px 0 rgba(255,235,200,.55), 0 -1px 0 rgba(60,30,10,.35); filter:drop-shadow(0 8px 14px rgba(0,0,0,.5)); transition:filter .35s, transform .35s, color .35s; }
+  #intro button#enter::before { content:""; position:absolute; inset:-30% -12%; z-index:-1; border-radius:50%; background:radial-gradient(closest-side, rgba(255,160,60,.55), rgba(255,110,30,.18) 60%, transparent); opacity:.35; transition:opacity .4s; animation:ember 2.4s infinite alternate ease-in-out; }
+  #intro button#enter:hover:not(:disabled) { transform:translateY(-2px) scale(1.03); color:#5a1e05; filter:drop-shadow(0 0 18px rgba(255,150,60,.75)) drop-shadow(0 10px 16px rgba(0,0,0,.5)); }
+  #intro button#enter:hover:not(:disabled)::before { opacity:1; }
+  #intro button#enter:disabled { background:url(assets/ui_plank.webp) center/100% 100% no-repeat; filter:grayscale(.6) brightness(.8) drop-shadow(0 8px 14px rgba(0,0,0,.5)); cursor:wait; font-size:16px; }
+  @keyframes ember { from { transform:scale(.95); } to { transform:scale(1.05); } }
+
+  .panel { background:linear-gradient(rgba(28,16,8,.38), rgba(20,11,5,.55)), url(assets/ui_wood.webp) center/256px; color:var(--cream);
+    border:1px solid rgba(255,214,150,.22); box-shadow:inset 0 1px 0 rgba(255,225,170,.25), inset 0 -2px 0 rgba(0,0,0,.35), 0 8px 26px rgba(0,0,0,.45); backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .res { background:rgba(0,0,0,.28); color:var(--cream); box-shadow:inset 0 1px 2px rgba(0,0,0,.4); font:700 14px Inter; }
+  .res small { color:var(--cream); }
+  .hud h1 img { filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  .tools button, #sound { background:linear-gradient(rgba(30,16,6,.25), rgba(20,10,4,.5)), url(assets/ui_wood.webp) center/200px; color:var(--cream);
+    border:1px solid rgba(255,214,150,.25); box-shadow:inset 0 1px 0 rgba(255,225,170,.3), 0 4px 12px rgba(0,0,0,.4); text-shadow:0 1px 2px rgba(0,0,0,.7); transition:box-shadow .25s, transform .25s; }
+  .tools button:hover, #sound:hover { transform:translateY(-1px); box-shadow:inset 0 1px 0 rgba(255,225,170,.3), 0 0 14px rgba(255,150,60,.55), 0 4px 12px rgba(0,0,0,.4); }
+  .tools button.on { background:linear-gradient(#ffb25c,#d9622a); color:#2b1204; text-shadow:0 1px 0 rgba(255,220,170,.5); box-shadow:0 0 16px rgba(255,140,50,.65); }
+  input, .search { background:var(--parch); border:2px solid var(--parch-edge); color:#3a2312; box-shadow:inset 0 2px 6px rgba(90,50,15,.25); }
+  input::placeholder { color:#8a6a45; font-style:italic; }
+  input:focus, .search:focus { border-color:var(--ember); box-shadow:inset 0 2px 6px rgba(90,50,15,.25), 0 0 10px rgba(255,150,60,.5); }
+  form button { background:linear-gradient(#ff9d4d,#d4561f); color:#fff; font:800 15px Fraunces,serif; letter-spacing:.03em; border:1px solid #8a3510; text-shadow:0 1px 2px rgba(80,25,0,.6); box-shadow:inset 0 1px 0 rgba(255,220,170,.6), 0 0 12px rgba(255,130,50,.45); }
+  #drawer h2, #card h2 { color:#ffd9a0; text-shadow:0 1px 3px rgba(0,0,0,.6); }
+  #drawer .x, #card .x { color:var(--cream); }
+  .row:hover { background:rgba(255,170,90,.14); }
+  .row .sc small { color:var(--cream); }
+  .box { background:var(--parch); color:#3a2312; border:1px solid var(--parch-edge); }
+  .log { border-bottom-color:rgba(255,214,150,.15); }
+  .filters button { background:var(--parch); border-color:var(--parch-edge); color:#3a2312; }
+  .crew span, #card .stats div { background:rgba(0,0,0,.28); }
+  .chip.locked { background:rgba(0,0,0,.28); color:rgba(246,231,200,.6); }
 </style>
 <script type="importmap">
 { "imports": {
@@ -134,15 +184,34 @@
 <div id="app"></div>
 
 <div id="intro">
-  <div class="fire"></div>
-  <h1 class="logo">DRIFT</h1>
+  <h1 class="logo" aria-label="DRIFT"><span class="lwrap">
+    <span class="glow"></span>
+    <img class="lbase" src="assets/logo/drift_base.webp" alt="DRIFT">
+    <span class="lfire"><img src="assets/logo/drift_flame.webp" alt=""><img class="f2" src="assets/logo/drift_flame.webp" alt=""></span>
+    <canvas id="embers" width="200" height="300"></canvas>
+  </span></h1>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="flameFx" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="3" result="n">
+        <animate attributeName="baseFrequency" dur="6s" values="0.035 0.09;0.042 0.1;0.032 0.085;0.035 0.09" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="flameFx2" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.05 0.12" numOctaves="2" seed="9" result="n">
+        <animate attributeName="baseFrequency" dur="4.5s" values="0.05 0.12;0.044 0.11;0.055 0.13;0.05 0.12" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
   <div class="tag">A stranded keeper lights a fire every night.<br>Everyone who follows the light gets a home on the water.</div>
   <div class="live" id="introLive">The tide is rolling in…</div>
   <button id="enter" disabled>Loading the island…</button>
   <div class="small">Follow <a href="https://www.instagram.com/drift.island_/" target="_blank" rel="noopener">@drift.island_</a> and comment your wish. Most likes gets built.</div>
 </div>
 
-<div class="hud"><div class="panel" id="hud"><h1>DRIFT</h1></div></div>
+<div class="hud"><div class="panel" id="hud"><h1><img src="assets/logo/drift_small.webp" alt="DRIFT"></h1></div></div>
+<button id="sound" title="Music on/off" aria-label="Music on/off">🔈</button>
 
 <div class="tools" id="tools">
   <button data-tab="board">🏆 Leaderboard</button>
@@ -166,5 +235,42 @@
   </form>
 </div>
 <script type="module" src="js/main.js"></script>
+<script>
+// Funken über der Fackel
+(() => { const c = document.getElementById('embers'); if (!c) return; const x = c.getContext('2d'); const P = [];
+  const step = () => { const I = document.getElementById('intro'); if (!I || I.classList.contains('gone')) return;
+    x.clearRect(0, 0, 200, 300); if (Math.random() < .12) P.push({ x: 100 + (Math.random() - .5) * 30, y: 270, vx: (Math.random() - .5) * .6, vy: -.5 - Math.random() * .7, l: 1, s: 1 + Math.random() * 1.6 });
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.x += p.vx + Math.sin(p.y * .05) * .3; p.y += p.vy; p.l -= .009;
+      if (p.l <= 0) { P.splice(i, 1); continue; }
+      x.fillStyle = `rgba(255,${150 + 80 * p.l | 0},60,${p.l})`; x.shadowColor = '#ff9a3c'; x.shadowBlur = 6; x.beginPath(); x.arc(p.x, p.y, p.s, 0, 7); x.fill(); }
+    requestAnimationFrame(step); };
+  step(); })();
+// Musik + Wetter-Geräusche: leise, starten mit dem ersten Klick (Browser erlauben vorher keinen Ton)
+(() => { const btn = document.getElementById('sound'); let ctx, master, music, rainG, started = false, on = localStorage.getItem('driftMusic') !== 'off', thunderBuf;
+  const MUSIC = .3, RAIN = { rain: .22, storm: .32 };
+  const ui = () => { btn.textContent = on ? '🔊' : '🔈'; };
+  const load = u => fetch(u).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
+  const loop = (buf, g) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g); s.start(); };
+  const ramp = (g, v, t) => { const n = ctx.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(v, n + t); };
+  const start = async () => { if (started) return; started = true;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = on ? 1 : 0; master.connect(ctx.destination);
+    music = ctx.createGain(); music.gain.value = 0; music.connect(master);
+    rainG = ctx.createGain(); rainG.gain.value = 0; rainG.connect(master);
+    load('assets/drift_music.mp3').then(b => { loop(b, music); ramp(music, MUSIC, 4); });
+    load('assets/sfx_rain.mp3').then(b => loop(b, rainG));
+    load('assets/sfx_thunder.mp3').then(b => thunderBuf = b);
+    setInterval(() => { const w = window.__driftState?.weather; const v = RAIN[w] || 0; if (Math.abs(rainG.gain.value - v) > .01) ramp(rainG, v, 2.5); }, 500); };
+  // Donner kommt etwas nach dem Blitz, je weiter weg, desto später und dumpfer
+  addEventListener('drift:bolt', e => { if (!ctx || !thunderBuf || !on) return;
+    const r = e.detail?.r || 150, s = ctx.createBufferSource(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    s.buffer = thunderBuf; s.playbackRate.value = .85 + Math.random() * .25; lp.type = 'lowpass'; lp.frequency.value = 2600 - Math.min(1800, r * 6);
+    g.gain.value = .5 + Math.random() * .25; s.connect(lp); lp.connect(g); g.connect(master); s.start(ctx.currentTime + .35 + r / 200 + Math.random() * .6); });
+  const set = v => { on = v; localStorage.setItem('driftMusic', on ? 'on' : 'off'); ui(); if (ctx) { ramp(master, on ? 1 : 0, .8); ctx.resume(); } };
+  btn.onclick = e => { e.stopPropagation(); if (!started) { start(); set(true); } else set(!on); };
+  const first = () => { if (on) start(); };
+  addEventListener('pointerdown', first, { once: true }); addEventListener('keydown', first, { once: true });
+  ui(); })();
+</script>
 </body>
 </html>

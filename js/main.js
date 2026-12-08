@@ -579,6 +579,7 @@ const WEATHER = {
   mist:   { gray: .4, sunK: .55, cloud: .6, rain: 0, fog: .22 },
 };
 const state = { tod: params.get('time') || 'golden', weather: params.get('weather') || 'sun' };
+window.__driftState = state;   // Wetter-Geräusche (index.html) lesen das
 const cur = {};
 function target(tod = state.tod, weather = state.weather) {
   const t = TOD[tod], w = WEATHER[weather];
@@ -822,7 +823,7 @@ async function init() {
     const mod = await import(`./${SCENE}.js`);
     director = await mod.setup({ THREE, scene, camera, models, kenneyMat, MAT, fire, fireLight, plots, houseInfo, setHouse, labelsList, life,
       env: (A, B, s, wA = 'sun', wB = 'sun') => applyEnv(1, mixEnv(target(A, wA), target(B, wB), s)), setFire: v => { fireOn = v; }, loader, ISLAND_R });
-    for (const sel of ['.hud', '.tools', '.bottom', '#drawer']) document.querySelector(sel).style.display = 'none';
+    for (const sel of ['.hud', '.tools', '.bottom', '#drawer', '#sound']) document.querySelector(sel).style.display = 'none';
   }
   if (RENDER) { window.__drift.ready = true; return; }
   requestAnimationFrame(frame);
@@ -884,6 +885,7 @@ function storm(dt) {
     let x = Math.cos(a) * r, z = Math.sin(a) * r;
     for (let i = 0; i < 24; i++) { p.setXYZ(i, x, 140 - i * 6.1, z); x += (Math.random() - .5) * 9; z += (Math.random() - .5) * 9; }
     p.needsUpdate = true;
+    if (!SCENE) dispatchEvent(new CustomEvent('drift:bolt', { detail: { r } }));
   }
   if (flash2 > 0 && flash < .45) { flash = .8; flash2 = 0; }
   flash = Math.max(0, flash - dt * 3.4);
