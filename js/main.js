@@ -20,8 +20,10 @@ const params = new URLSearchParams(location.search);
 const SCENE = params.get('scene');            // z. B. 'day1' = Folge 1 (feste Zeitleiste)
 const RENDER = params.has('render');          // Bild-für-Bild-Aufnahme, keine Echtzeit-Schleife
 const DEMO = params.has('demo') || location.hash === '#demo';
-let DATA = null;
-if (!SCENE) {
+const EPISODE = params.has('episode');       // Tagesfolge: data/episode.json (scripts/episode.py)
+let DATA = null, EP = null;
+if (EPISODE) { EP = await (await fetch('data/episode.json', { cache: 'no-cache' })).json(); DATA = EP.world; }
+else if (!SCENE) {
   const SRC = params.get('data') || (location.hash.startsWith('#data=') ? location.hash.slice(6) : null);   // nur für Tests, z. B. ?data=stress
   try { DATA = await (await fetch(SRC && /^\w+$/.test(SRC) ? `data/${SRC}.json` : DEMO ? 'data/demo.json' : 'data/world.json', { cache: 'no-cache' })).json(); }
   catch (e) { console.warn('keine Weltdaten', e); }
@@ -782,7 +784,7 @@ async function init() {
   addLife(); addClouds();
 
   // Namen
-  residents.forEach((r, i) => labelsList.push(label((r.p.s === 'expedition' ? '⛵ ' : '') + '@' + r.handle, new THREE.Vector3(plots[i].x, houseInfo[i].labelY, plots[i].z))));
+  residents.forEach((r, i) => labelsList.push(label((r.p.s === 'expedition' ? '⛵ ' : '') + (r.handle.startsWith('#') ? '🏠 Castaway ' + r.handle : '@' + r.handle), new THREE.Vector3(plots[i].x, houseInfo[i].labelY, plots[i].z))));
   if (!SCENE) {
     const zw = (k, y, f = 1) => new THREE.Vector3(ZONES[k][0] * f, y, ZONES[k][1] * f).applyAxisAngle(UP, .3);
     if (N > 0) label('🔥 The first light', zw('camp', 3.4), 'founder');   // Tag 0: die Haus-Markierung steht hier, sonst überdecken sich die Schilder
@@ -799,7 +801,7 @@ async function init() {
   const o = overview(); camera.position.copy(o.pos); controls.target.copy(o.tgt);
   applyEnv(1);
   if (params.has('arrivals')) playArrivals(+params.get('arrivals') || 5);
-  if (!SCENE) {
+  if (!SCENE && !EPISODE) {
     ui = setupUI({ DATA, residents, RANK, onFocus: i => { showCard(i); focusHouse(i); }, onOverview: () => {} });
     // Intro: Kamera kreist hoch über dem Meer, Klick fliegt rein
     const o2 = overview();
@@ -824,6 +826,14 @@ async function init() {
     director = await mod.setup({ THREE, scene, camera, models, kenneyMat, MAT, fire, fireLight, plots, houseInfo, setHouse, labelsList, life,
       env: (A, B, s, wA = 'sun', wB = 'sun') => applyEnv(1, mixEnv(target(A, wA), target(B, wB), s)), setFire: v => { fireOn = v; }, loader, ISLAND_R });
     for (const sel of ['.hud', '.tools', '.bottom', '#drawer', '#sound', '#cornerLogo']) document.querySelector(sel).style.display = 'none';
+  }
+  if (EPISODE) {
+    document.getElementById('intro').remove(); document.body.classList.remove('intro');
+    for (const sel of ['.hud', '.tools', '.bottom', '#drawer', '#sound', '#cornerLogo']) document.querySelector(sel).style.display = 'none';
+    people = await setupPeople({ THREE, scene, loader, models, kenneyMat, residents, plots, DATA, cityR, hash, fire: fire.position.clone() });
+    for (const o of farHide) o.visible = false;
+    const mod = await import('./episode.js');
+    director = await mod.setup({ THREE, camera, plots, setHouse, labelsList, residents, cityR, overview, state, EP });
   }
   if (RENDER) { window.__drift.ready = true; return; }
   requestAnimationFrame(frame);

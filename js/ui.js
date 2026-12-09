@@ -34,7 +34,7 @@ export function setupUI({ DATA, residents, RANK, onFocus, onOverview }) {
   function row(p, rank) {
     const cls = rank <= 3 ? ` medal${rank}` : '';
     const rk = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank ?? '·';
-    return `<div class="row${cls}" data-h="${esc(p.n)}"><div class="rk">${rk}</div><div><div class="nm">@${esc(p.n)}</div><div class="sub">${esc(p.a)}</div></div><div class="sc">${fmt(p.sc)}<small>points</small></div></div>`;
+    return `<div class="row${cls}" data-h="${esc(p.n)}"><div class="rk">${rk}</div><div><div class="nm">${p.n.startsWith('#') ? 'Castaway ' + esc(p.n) : '@' + esc(p.n)}</div><div class="sub">${esc(p.a)}</div></div><div class="sc">${fmt(p.sc)}<small>points</small></div></div>`;
   }
   function bind() {
     body.querySelectorAll('[data-h]').forEach(el => el.onclick = () => {
@@ -92,7 +92,7 @@ export function setupUI({ DATA, residents, RANK, onFocus, onOverview }) {
     const r = residents[idx], p = r.p;
     const tiers = ['Raft hut', 'Cabin', 'Two-story house'], need = [0, 40, 120];
     const nt = need[r.tier + 1];
-    card.innerHTML = `<button class="x" aria-label="Close">×</button><h2>@${esc(r.handle)}</h2>
+    card.innerHTML = `<button class="x" aria-label="Close">×</button><h2>${r.handle.startsWith('#') ? 'Castaway ' + esc(r.handle) : '@' + esc(r.handle)}</h2>${r.handle.startsWith('#') ? '<p class="sub">A follower without a name yet. Comment under the latest post of @drift.island_ to put your name on this home.</p>' : ''}
       <p class="sub">${STATUS[p.s] || ''}${p.s === 'home' && JOBS[p.j] ? ' · ' + JOBS[p.j] : ''} · arrived on Day ${p.d}</p>
       <p>Right now: <b>${esc(p.a)}</b></p>
       <div class="stats"><div>#${RANK.get(p.n) ?? '–'}<small>rank</small></div><div>${fmt(p.sc)}<small>points</small></div><div>${fmt(p.w)}<small>wishes</small></div><div>${fmt(p.v)}<small>voyages</small></div></div>
