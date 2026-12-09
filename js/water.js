@@ -16,7 +16,9 @@ export function makeWater(size = 1600, seg = 320) {
     uFoam: { value: null },
     uFoamRect: { value: new THREE.Vector4(-100, -100, 200, 0) }, // x0, z0, size, aktiv
     uNight: { value: 0 },
-    uIsleR: { value: 0 },   // innerhalb dieses Radius kein Wasser (Insel ist dort)
+    uIsleR: { value: 0 },
+    uLand: { value: null },                           // Landmaske (R > .5 = festes Land, dort nie Wasser)
+    uLandRect: { value: new THREE.Vector4(0, 0, 1, 0) },   // innerhalb dieses Radius kein Wasser (Insel ist dort)
   }]);
   const mat = new THREE.ShaderMaterial({
     uniforms, fog: true,
@@ -44,6 +46,7 @@ export function makeWater(size = 1600, seg = 320) {
       }`,
     fragmentShader: /* glsl */`
       uniform float uTime, uNight, uIsleR;
+      uniform sampler2D uLand; uniform vec4 uLandRect;
       uniform vec3 uSunDir, uSunColor, uDeep, uShallow, uSkyTop, uHorizon, uFoamColor;
       uniform sampler2D uFoam; uniform vec4 uFoamRect;
       varying vec3 vW; varying vec3 vN; varying float vH;
@@ -55,6 +58,7 @@ export function makeWater(size = 1600, seg = 320) {
       }
       void main(){
         if (length(vW.xz) < uIsleR) discard;
+        if (uLandRect.w > .5) { vec2 lu = (vW.xz - uLandRect.xy) / uLandRect.z; if (lu.x > 0. && lu.y > 0. && lu.x < 1. && lu.y < 1. && texture2D(uLand, lu).r > .5) discard; }
         vec3 V = normalize(cameraPosition - vW);
         float r1 = vnoise(vW.xz * .9 + vec2(uTime * .35, uTime * .2));
         float r2 = vnoise(vW.xz * 1.7 - vec2(uTime * .25, -uTime * .4));

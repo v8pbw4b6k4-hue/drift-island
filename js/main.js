@@ -70,7 +70,7 @@ const WISHES = (DATA?.wishes || []).map(w => ({ type: WISH_TYPE[w.kind] || 'spec
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 const MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 700;
-renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
@@ -90,7 +90,8 @@ controls.maxPolarAngle = 1.36; controls.minDistance = 5; controls.maxDistance = 
 controls.autoRotate = true; controls.autoRotateSpeed = .25;
 controls.addEventListener('start', () => { controls.autoRotate = false; });
 
-const composer = new EffectComposer(renderer);
+// eigenes Render-Ziel mit MSAA: ohne das verliert der Bloom-Weg die Kantenglättung (Treppchen am Handy)
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .3, .55, .82);
 composer.addPass(bloom);
@@ -814,7 +815,7 @@ async function init() {
     // Figuren, Boot, Flöße: erst nach dem ersten Bild laden
     setTimeout(async () => {
       try {
-        people = await setupPeople({ THREE, scene, loader, models, kenneyMat, residents, plots, DATA, cityR, hash, fire: fire.position.clone() });
+        people = await setupPeople({ THREE, scene, loader, models, kenneyMat, residents, plots, plan, DATA, cityR, hash, fire: fire.position.clone() });
         if (people.raftCenter) label(`🛶 ${people.raftCount} waiting on rafts`, people.raftCenter, 'sea');
         if (people.ship && DATA?.expedition) label(`⛵ Crew → ${DATA.expedition.to} · back Day ${DATA.expedition.back}`, people.ship.position.clone().add(new THREE.Vector3(0, 4, 0)), 'sea');
       } catch (e) { console.warn('Figuren', e); }
@@ -830,7 +831,7 @@ async function init() {
   if (EPISODE) {
     document.getElementById('intro').remove(); document.body.classList.remove('intro');
     for (const sel of ['.hud', '.tools', '.bottom', '#drawer', '#sound', '#cornerLogo']) document.querySelector(sel).style.display = 'none';
-    people = await setupPeople({ THREE, scene, loader, models, kenneyMat, residents, plots, DATA, cityR, hash, fire: fire.position.clone() });
+    people = await setupPeople({ THREE, scene, loader, models, kenneyMat, residents, plots, plan, DATA, cityR, hash, fire: fire.position.clone() });
     for (const o of farHide) o.visible = false;
     const mod = await import('./episode.js');
     director = await mod.setup({ THREE, camera, plots, setHouse, labelsList, residents, cityR, overview, state, EP });
