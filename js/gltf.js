@@ -30,6 +30,7 @@ function toGLB(json) {
 export async function loadGLTF(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  if (url.endsWith('.glb')) return loader.parseAsync(await res.arrayBuffer(), url.slice(0, url.lastIndexOf('/') + 1));
   const json = await res.json();
   const base = url.slice(0, url.lastIndexOf('/') + 1);
   const multi = (json.buffers || []).length !== 1 || !String(json.buffers[0].uri || '').startsWith('data:');
