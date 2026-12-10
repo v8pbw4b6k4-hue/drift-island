@@ -23,7 +23,7 @@ const DEMO = params.has('demo') || location.hash === '#demo';
 const EPISODE = params.has('episode');       // Tagesfolge: data/episode.json (scripts/episode.py)
 let DATA = null, EP = null;
 if (EPISODE) { EP = await (await fetch('data/episode.json', { cache: 'no-cache' })).json(); DATA = EP.world; }
-else if (!SCENE) {
+else if (!SCENE || params.get('data')) {
   const SRC = params.get('data') || (location.hash.startsWith('#data=') ? location.hash.slice(6) : null);   // nur für Tests, z. B. ?data=stress
   try { DATA = await (await fetch(SRC && /^\w+$/.test(SRC) ? `data/${SRC}.json` : DEMO ? 'data/demo.json' : 'data/world.json', { cache: 'no-cache' })).json(); }
   catch (e) { console.warn('keine Weltdaten', e); }
@@ -47,9 +47,9 @@ const OPTIONS = [
 const PAINT = ['#c8553d', '#3f7cac', '#5a9367', '#e0b84a', '#f1ece2', '#d987a6', '#7b5ea7'];
 const WOOD = ['#e2c39b', '#d6b085', '#ead2ad', '#cfa47a'];
 
-const PEOPLE = SCENE ? [{ n: 'you', s: 'home', sc: 60, c: 6, w: 0, v: 0, d: 1, a: 'building', j: null }]
+const PEOPLE = SCENE && !DATA ? [{ n: 'you', s: 'home', sc: 60, c: 6, w: 0, v: 0, d: 1, a: 'building', j: null }]
   : (DATA?.people || []).filter(p => p.s === 'home' || p.s === 'expedition');
-const WAITING = SCENE ? [] : (DATA?.people || []).filter(p => p.s === 'waiting');
+const WAITING = SCENE && !DATA ? [] : (DATA?.people || []).filter(p => p.s === 'waiting');
 const N = PEOPLE.length;
 const RANKED = [...PEOPLE].sort((a, b) => b.sc - a.sc);
 const RANK = new Map(RANKED.map((p, i) => [p.n, i + 1]));
@@ -362,8 +362,8 @@ for (let id of [...streetReach.keys()]) {   // Abzweigungen brauchen den Hauptst
   for (let st = plan.streets[id]; st && st.parent !== undefined; st = plan.streets[st.parent])
     streetReach.set(st.parent, Math.max(streetReach.get(st.parent) ?? -1, st.start));
 }
-const tilesShown = SCENE || !N ? [] : plan.tiles.filter(t => t.cost <= cutoff && streetReach.has(t.street) && t.cost <= streetReach.get(t.street) + .5);
-const plazasShown = SCENE || !N ? [] : plan.plazas.filter(p => p.cost <= cutoff && streetReach.has(p.street) && p.cost <= streetReach.get(p.street));
+const tilesShown = SCENE === 'day1' || !N ? [] : plan.tiles.filter(t => t.cost <= cutoff && streetReach.has(t.street) && t.cost <= streetReach.get(t.street) + .5);
+const plazasShown = SCENE === 'day1' || !N ? [] : plan.plazas.filter(p => p.cost <= cutoff && streetReach.has(p.street) && p.cost <= streetReach.get(p.street));
 const houseInfo = [];
 const labelsList = [];
 const foamShapes = [{ x: 0, z: 0, w: ISLAND_R * 2.05, circle: true }];
@@ -825,7 +825,7 @@ async function init() {
     document.getElementById('intro').remove(); document.body.classList.remove('intro');
     const mod = await import(`./${SCENE}.js`);
     director = await mod.setup({ THREE, scene, camera, models, kenneyMat, MAT, fire, fireLight, plots, houseInfo, setHouse, labelsList, life,
-      env: (A, B, s, wA = 'sun', wB = 'sun') => applyEnv(1, mixEnv(target(A, wA), target(B, wB), s)), setFire: v => { fireOn = v; }, loader, ISLAND_R });
+      env: (A, B, s, wA = 'sun', wB = 'sun') => applyEnv(1, mixEnv(target(A, wA), target(B, wB), s)), setFire: v => { fireOn = v; }, loader, ISLAND_R, residents, DATA, label, state, plan, houseLabelY: houseInfo.map(h => h.labelY) });
     for (const sel of ['.hud', '.tools', '.bottom', '#drawer', '#sound', '#cornerLogo']) document.querySelector(sel).style.display = 'none';
   }
   if (EPISODE) {
